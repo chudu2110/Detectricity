@@ -24,6 +24,8 @@ import { sourcesQuery } from '@/features/data-sources/queries';
 import { devicesQuery } from '@/features/dashboard/queries';
 import type { LiveDevice } from '@/features/dashboard/schemas';
 import { dashboardNumber } from '@/screens/dashboard-parts';
+import { csvDeviceGroup, csvDeviceType, csvUsage } from './csv-device';
+import { deviceDisplayName, deviceGroupName } from './device-name';
 
 type DeviceFilter = 'all' | 'on';
 
@@ -51,7 +53,11 @@ function DeviceGroups({ groups, sources }: { groups: LiveDevice[][]; sources: Da
               <TactilePressable
                 accessibilityRole="button"
                 accessibilityLabel={
-                  isOther ? parent.name : t('dataSources.openGroup', { name: parent.name })
+                  isOther
+                    ? 'Other'
+                    : t('dataSources.openGroup', {
+                        name: deviceGroupName(parent.name, parent.type),
+                      })
                 }
                 onPress={() =>
                   isOther
@@ -70,7 +76,7 @@ function DeviceGroups({ groups, sources }: { groups: LiveDevice[][]; sources: Da
                 <View className="flex-1 flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <View className="min-w-[44%] flex-1 gap-1">
                     <Text className="text-foreground text-[16px] leading-[22px] font-semibold">
-                      {parent.name.replace(/1$/, '')}
+                      {deviceGroupName(parent.name, parent.type)}
                     </Text>
                     {!isOther && (
                       <Text className="text-muted-foreground text-[13px] leading-[18px]">
@@ -160,7 +166,7 @@ export function Devices() {
         ]}
         onChange={setFilter}
       />
-      <QueryContent query={devices} empty={(data) => data.length === 0}>
+      <QueryContent query={devices}>
         {(data) => (
           <QueryContent query={sources}>
             {(sourceData) => {
@@ -176,13 +182,16 @@ export function Devices() {
                 .filter((group) => {
                   const ids = new Set(group.map((device) => device.id));
                   const names = [
-                    ...group.map((device) => device.name + ' ' + (device.room ?? '')),
+                    ...group.map(
+                      (device) =>
+                        deviceDisplayName(device.name, device.type) + ' ' + (device.room ?? ''),
+                    ),
                     ...sourceData
                       .filter(
                         (source) =>
                           source.kind === 'plug' && source.device_id && ids.has(source.device_id),
                       )
-                      .map((source) => source.name),
+                      .map((source) => deviceDisplayName(source.name)),
                   ];
                   return names.some((name) => searchText(name).includes(needle));
                 })
@@ -191,14 +200,69 @@ export function Devices() {
                     b.reduce((total, device) => total + device.today_kwh, 0) -
                     a.reduce((total, device) => total + device.today_kwh, 0),
                 );
+              const csvDevices = sourceData.filter(
+                (source) =>
+                  source.kind === 'csv' &&
+                  filter === 'all' &&
+                  searchText(source.name + ' ' + (source.room ?? '')).includes(needle),
+              );
               return (
                 <View className="gap-3">
-                  <Text className="text-muted-foreground text-[13px] leading-5 font-medium">
-                    {t('dashboardNew.estimatedToday')}
-                  </Text>
-                  {groups.length > 0 ? (
-                    <DeviceGroups groups={groups} sources={sourceData} />
-                  ) : (
+                  {groups.length > 0 && (
+                    <Text className="text-muted-foreground text-[13px] leading-5 font-medium">
+                      {t(
+                        data.some((device) => device.data_origin === 'refit')
+                          ? 'dashboardNew.measuredToday'
+                          : 'dashboardNew.estimatedToday',
+                      )}
+                    </Text>
+                  )}
+                  {groups.length > 0 && <DeviceGroups groups={groups} sources={sourceData} />}
+                  {csvDevices.length > 0 && (
+                    <Surface size="sm" className="gap-3">
+                      <Text className="text-foreground text-lg font-semibold">
+                        {t('dataSources.csvDevices')}
+                      </Text>
+                      {[...new Set(csvDevices.map((source) => csvDeviceGroup(source.name)))].map(
+                        (groupName) => {
+                          const children = csvDevices.filter(
+                            (source) => csvDeviceGroup(source.name) === groupName,
+                          );
+                          return (
+                            <TactilePressable
+                              key={groupName}
+                              accessibilityRole="button"
+                              onPress={() =>
+                                router.push({
+                                  pathname: '/(app)/(devices)/csv/groups/[name]',
+                                  params: { name: groupName },
+                                })
+                              }
+                              className="border-border min-h-20 flex-row items-center gap-3 border-b pb-3"
+                            >
+                              <DeviceIllustration type={csvDeviceType(groupName)} size={48} />
+                              <View className="flex-1 gap-1">
+                                <Text className="text-foreground font-semibold">{groupName}</Text>
+                                <Text className="text-muted-foreground text-sm">
+                                  {t('dataSources.groupDeviceCount', { count: children.length })}
+                                </Text>
+                                <Text className="text-primary-strong text-sm">
+                                  {t('dataSources.total', {
+                                    value: children.reduce(
+                                      (sum, source) => sum + csvUsage(source).month,
+                                      0,
+                                    ),
+                                  })}
+                                </Text>
+                              </View>
+                              <AppIcon name="chevron" className="text-muted-foreground" size={14} />
+                            </TactilePressable>
+                          );
+                        },
+                      )}
+                    </Surface>
+                  )}
+                  {groups.length === 0 && csvDevices.length === 0 && (
                     <EmptyState
                       className="flex-none"
                       title={t('dashboardNew.noDeviceMatch')}

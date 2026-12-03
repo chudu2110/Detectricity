@@ -214,17 +214,9 @@ async def seed_home(cfg: dict, home: dict, kc: Keycloak, password: str, extra: l
         for owner, artifact in ((home_id, home.get("model")), (None, cfg.get("shared_model"))):
             if artifact:
                 await register_model(s, owner, artifact, model_dir)
-        # The NILM devices, named as REFIT names that appliance in this house.
+        # Create missing demo devices without overwriting names chosen in the app.
         names = home.get("devices", {})
-        series = await ensure_devices(s, home_id, [label for label in names if label != OTHER])
-        for label, refit_name in names.items():
-            await s.execute(
-                text(
-                    "UPDATE public.tb_device d SET name = :n FROM public.tb_series x "
-                    "WHERE x.series_id = :s AND d.id = x.device_id"
-                ),
-                {"n": refit_name, "s": series[label]},
-            )
+        await ensure_devices(s, home_id, [label for label in names if label != OTHER])
         row = (
             await s.execute(
                 text("SELECT shift_days FROM etl.tb_watermark WHERE source = :s AND segment = :g"),

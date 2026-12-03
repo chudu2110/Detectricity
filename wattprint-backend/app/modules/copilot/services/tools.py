@@ -105,22 +105,29 @@ async def devices_breakdown(ctx: Ctx, days: int = 30) -> Outcome:
     days = max(1, min(int(days), 90))
     since = _midnight(_today(ctx) - timedelta(days=days - 1))
     parts = await device_breakdown(ctx.session, ctx.home_id, since, ctx.now)
-    names = dict(
-        (
-            await ctx.session.execute(
-                select(Device.id, Device.name).where(Device.home_id == ctx.home_id)
-            )
-        ).all()
-    )
+    devices = {
+        device.id: device
+        for device in (
+            await ctx.session.execute(select(Device).where(Device.home_id == ctx.home_id))
+        ).scalars()
+    }
     rows = [
-        {"id": str(p.device_id), "name": names.get(p.device_id, "?"), "kwh": _f(p.kwh, 1)}
+        {"id": str(p.device_id), "name": devices[p.device_id].name, "kwh": _f(p.kwh, 1)}
         for p in parts
+        if p.device_id in devices
+        and not (
+            devices[p.device_id].origin == "nilm"
+            and devices[p.device_id].device_type_code == "other"
+        )
     ]
     return Outcome(
         data={
             "days": days,
             "devices": rows,
-            "note": "estimates of the device recognition model; 'Other' = not recognised",
+            "note": (
+                "Devices sorted by kWh descending. 'Other' is unidentified load and is "
+                "excluded from device rankings."
+            ),
         },
         detail=_vi(
             ctx,
@@ -937,7 +944,8 @@ TOOLS: dict[str, tuple[Tool, dict]] = {
         devices_breakdown,
         _fn(
             "devices_breakdown",
-            "kWh per device over the last N days (NILM estimates from the main meter).",
+            "kWh per identified device over the last N days, highest first. "
+            "Excludes 'Other' (unidentified load).",
             {"days": {"type": "integer", "minimum": 1, "maximum": 90}},
         ),
     ),

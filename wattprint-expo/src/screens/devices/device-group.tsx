@@ -12,6 +12,7 @@ import { Text } from '@/components/ui/text';
 import { plugsQuery, sourcesQuery } from '@/features/data-sources/queries';
 import { devicesQuery } from '@/features/dashboard/queries';
 import { BackButton, dashboardNumber } from '@/screens/dashboard-parts';
+import { deviceDisplayName, deviceGroupName } from './device-name';
 
 export function DeviceGroupScreen({ type }: { type: string }) {
   const { t, i18n } = useTranslation();
@@ -35,7 +36,7 @@ export function DeviceGroupScreen({ type }: { type: string }) {
         const today = originals.reduce((total, device) => total + device.today_kwh, 0);
         return (
           <Page
-            title={originals[0].name.replace(/1$/, '')}
+            title={deviceGroupName(originals[0].name, type)}
             eyebrow={t('dataSources.groupTitle')}
             action={<BackButton />}
             floatingAction={
@@ -88,7 +89,9 @@ export function DeviceGroupScreen({ type }: { type: string }) {
                           >
                             <DeviceIllustration type={device.type} size={48} />
                             <View className="flex-1 gap-1">
-                              <Text className="text-foreground font-semibold">{device.name}</Text>
+                              <Text className="text-foreground font-semibold">
+                                {deviceDisplayName(device.name, device.type)}
+                              </Text>
                               {device.room && (
                                 <Text className="text-muted-foreground text-sm">{device.room}</Text>
                               )}
@@ -116,7 +119,9 @@ export function DeviceGroupScreen({ type }: { type: string }) {
                             >
                               <DeviceIllustration type={type} size={48} />
                               <View className="flex-1 gap-1">
-                                <Text className="text-foreground font-semibold">{source.name}</Text>
+                                <Text className="text-foreground font-semibold">
+                                  {deviceDisplayName(source.name, type)}
+                                </Text>
                                 {source.room && (
                                   <Text className="text-muted-foreground text-sm">
                                     {source.room}

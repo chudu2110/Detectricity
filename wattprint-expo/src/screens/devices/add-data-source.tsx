@@ -16,6 +16,7 @@ import {
   type DataSource,
 } from '@/features/data-sources/api';
 import { plugsQuery, sourceKeys, sourcesQuery } from '@/features/data-sources/queries';
+import { deviceDisplayName } from './device-name';
 
 type Mode = 'plug' | 'csv' | 'meter';
 
@@ -66,7 +67,9 @@ function ExistingSources({ sources }: { sources: DataSource[] }) {
       <Text className="text-foreground text-lg font-semibold">{t('dataSources.existing')}</Text>
       {sources.map((source) => (
         <View key={source.id} className="border-border border-b pb-3">
-          <Text className="text-foreground font-medium">{source.name}</Text>
+          <Text className="text-foreground font-medium">
+            {source.kind === 'plug' ? deviceDisplayName(source.name) : source.name}
+          </Text>
           <Text className="text-muted-foreground text-sm">
             {source.kind === 'plug'
               ? t('dataSources.simulated')
@@ -154,7 +157,6 @@ export function AddDataSource() {
       const selection = await File.pickFileAsync({ mimeTypes: '*/*' });
       if (selection.canceled) return;
       const file = selection.result;
-      if (!file.name.toLowerCase().endsWith('.csv')) throw new Error(t('dataSources.csvOnly'));
       if (file.size > 2_000_000) throw new Error(t('dataSources.csvSize'));
       const content = await file.text();
       setCsvText(content);

@@ -13,6 +13,7 @@ export const sourceSchema = z.object({
   latest_at: z.string().nullable(),
   readings: z.number(),
   consumed_kwh: z.coerce.number().nullable(),
+  days: z.array(z.object({ date: z.string(), kwh: z.number() })),
 });
 
 export const plugSchema = z.object({

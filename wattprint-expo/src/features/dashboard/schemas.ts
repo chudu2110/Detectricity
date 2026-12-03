@@ -15,6 +15,8 @@ export const liveDeviceSchema = z.object({
   type: z.string(),
   show_on_timeline: z.boolean(),
   on: z.boolean(),
+  has_recent_data: z.boolean().optional(),
+  data_origin: z.enum(['refit', 'estimated']).optional(),
   watts: z.number(),
   today_kwh: z.number(),
   month_kwh: z.number(),

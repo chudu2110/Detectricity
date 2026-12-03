@@ -14,6 +14,8 @@ class Device(BaseModel):
     type: str  # cat_device_type.code
     show_on_timeline: bool
     on: bool
+    has_recent_data: bool
+    data_origin: str
     watts: float
     today_kwh: float
     month_kwh: float  # from the 1st of this month, local time

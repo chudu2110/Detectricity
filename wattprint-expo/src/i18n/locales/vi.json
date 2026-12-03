@@ -231,7 +231,7 @@
       "devices": "Thiết bị nào đang tiêu thụ nhiều điện nhất?",
       "save": "Tôi có thể tiết kiệm điện từ đâu?"
     },
-    "note": "Mức tiêu thụ của từng thiết bị là số ước tính từ công tơ tổng.",
+
     "history": "Hội thoại",
     "new": "Cuộc trò chuyện mới",
     "thinking": "Đang xem dữ liệu của bạn…",
@@ -264,6 +264,7 @@
     "planAccepted": "Đã bắt đầu theo dõi"
   },
   "energyNew": {
+    "csvBasis": "Dữ liệu CSV đến {{date}}",
     "consumption": "Điện năng tiêu thụ",
     "available": "Chạm biểu đồ để xem từng khoảng.",
     "missingReading": "Chưa ghi nhận",
@@ -279,9 +280,11 @@
   "dashboardNew": {
     "back": "Quay lại",
     "estimated": "Ước tính",
+    "measured": "Số đo",
     "status": {
       "on": "Đang hoạt động",
-      "off": "Đang nghỉ"
+      "receiving": "Đang nhận dữ liệu",
+      "noData": "Chưa có số đo mới"
     },
     "day": "Ngày",
     "week": "Tuần",
@@ -298,6 +301,7 @@
     "noRecentRuns": "Chưa ghi nhận lần hoạt động nào.",
     "sinceTime": "Từ {{time}}",
     "estimatedDevice": "Số liệu thiết bị được mô hình ước tính từ điện năng toàn nhà.",
+    "refitDevice": "Số liệu thiết bị lấy trực tiếp từ các cột REFIT CSV (dữ liệu demo).",
     "searchDevices": "Tìm thiết bị hoặc phòng",
     "clearSearch": "Xóa từ khóa tìm kiếm",
     "resetFilters": "Xem tất cả thiết bị",
@@ -306,6 +310,7 @@
     "noDeviceMatch": "Không tìm thấy thiết bị",
     "adjustDeviceFilters": "Thử đổi từ khóa hoặc bộ lọc.",
     "estimatedToday": "Điện năng hôm nay · ước tính theo thiết bị",
+    "measuredToday": "Điện năng hôm nay · đo từ REFIT",
     "alerts": "Thông báo",
     "allDevices": "Xem tất cả",
     "askTitle": "Hiểu ngôi nhà cùng AI",
@@ -324,6 +329,15 @@
     "recorded": "Đã ghi nhận"
   },
   "dataSources": {
+    "csvDevices": "Thiết bị từ CSV",
+    "csvMissing": "Không tìm thấy thiết bị CSV",
+    "csvReadings": "{{count}} lần ghi",
+    "csvLastReading": "Ghi nhận gần nhất: {{date}}",
+    "csvUsageBasis": "Tính đến ngày ghi gần nhất: {{date}}",
+    "csvDayUsage": "Ngày gần nhất: {{value}} kWh",
+    "csvWeekUsage": "7 ngày gần nhất: {{value}} kWh",
+    "csvMonthUsage": "Tháng của ngày ghi gần nhất: {{value}} kWh",
+    "csvDailyUsage": "Mức tiêu thụ theo ngày",
     "groupDeviceCount": "{{count}} thiết bị",
     "renameDevice": "Chỉnh sửa thiết bị",
     "saveName": "Lưu thay đổi",

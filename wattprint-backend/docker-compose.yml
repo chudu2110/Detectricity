@@ -146,6 +146,31 @@ services:
       - ./dataset:/data:ro
     command: sh -c "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 11093 --reload --reload-dir /code/app --timeout-graceful-shutdown 3"
 
+  demo-replay:
+    profiles: ["demo"]
+    build: .
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:11096/${POSTGRES_DB}
+      REFIT_SEED_DIR: /data
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    volumes:
+      - ./app:/code/app
+      - ./scripts:/code/scripts
+      - ./dataset:/data:ro
+    restart: unless-stopped
+    # Replay the main meter, then import the CSV's measured appliance channels.
+    # The importer resumes from its last completed window on each pass.
+    command: >
+      sh -c 'while true; do
+        python -m scripts.replay_refit --once &&
+        python -m scripts.import_refit_appliances --incremental;
+        sleep 300;
+      done'
+
   insight:
     # Insight worker: bills, forecasts, cohorts, alerts, weather and mail, each on its own cadence.
     build: .

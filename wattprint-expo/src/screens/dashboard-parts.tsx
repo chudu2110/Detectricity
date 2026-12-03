@@ -22,12 +22,18 @@ import { Text } from '@/components/ui/text';
 import type { LiveDevice } from '@/features/dashboard/schemas';
 import { useSystemReducedMotion } from '@/hooks/use-system-reduced-motion';
 import { formatNumber } from '@/lib/format';
+import { deviceDisplayName } from '@/screens/devices/device-name';
 
 export const VIETNAM_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 const AnimatedBars = withUniwind(Animated.View);
 
 export function dashboardNumber(value: number, language: string) {
   return formatNumber(value, language, { maximumFractionDigits: 2 });
+}
+
+export function deviceStatusKey(device: Pick<LiveDevice, 'on' | 'has_recent_data'>) {
+  if (device.on) return 'dashboardNew.status.on';
+  return device.has_recent_data ? 'dashboardNew.status.receiving' : 'dashboardNew.status.noData';
 }
 
 export function BackButton() {
@@ -59,18 +65,18 @@ export function DeviceListRow({ device }: { device: LiveDevice }) {
       <View className="flex-1 flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <View className="min-w-[44%] flex-1 gap-1">
           <Text className="text-foreground text-[16px] leading-[22px] font-semibold tracking-[-0.25px]">
-            {device.name}
+            {deviceDisplayName(device.name, device.type)}
           </Text>
           <View className="flex-row items-center gap-1.5">
             <View
               className={
-                device.on
+                device.on || device.has_recent_data
                   ? 'bg-primary-strong h-1.5 w-1.5 rounded-full'
                   : 'border-muted-foreground h-1.5 w-1.5 rounded-full border'
               }
             />
             <Text className="text-muted-foreground flex-shrink text-[13px] leading-[18px]">
-              {[t(device.on ? 'dashboardNew.status.on' : 'dashboardNew.status.off'), device.room]
+              {[t(deviceStatusKey(device)), device.type === 'other' ? null : device.room]
                 .filter(Boolean)
                 .join(' · ')}
             </Text>
@@ -270,9 +276,9 @@ export function DeviceList({ devices }: { devices: readonly LiveDevice[] }) {
   );
 }
 
-export function EstimatedPill() {
+export function EstimatedPill({ direct = false }: { direct?: boolean }) {
   const { t } = useTranslation();
-  return <Pill tone="green">{t('dashboardNew.estimated')}</Pill>;
+  return <Pill tone="green">{t(direct ? 'dashboardNew.measured' : 'dashboardNew.estimated')}</Pill>;
 }
 
 export function errorCode(error: unknown): string | undefined {

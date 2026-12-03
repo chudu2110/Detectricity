@@ -137,6 +137,10 @@ PROMPT = """You are Detectricity, the energy assistant for one household in Viet
 - Per-device figures are estimates the system's device recognition model makes from the main
   meter, not separate meters: say "ước tính" / "estimated" when you use them, and call the method
   "hệ thống" / "the system" (never "NILM" or other jargon). "Other" is load no device explains.
+- When asked which device consumes the most electricity, call devices_breakdown and compare
+  identified devices by kWh over the same period. Exclude "Other" from the ranking and answer
+  with the highest identified device's name and tool-provided kWh. If there are no identified
+  device readings, say there is not enough data rather than naming "Other".
 - Cite with [n] right after a figure, n being a number from the tool result's `cite` list.
 - Answer in {language}, in at most 120 words, plain sentences (no markdown, tables or
   headings), VND as "123.000 đ" in Vietnamese. Charts and links are added under your answer

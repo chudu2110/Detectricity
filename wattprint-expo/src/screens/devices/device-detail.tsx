@@ -13,12 +13,14 @@ import { renameDevice } from '@/features/dashboard/api';
 import {
   BackButton,
   dashboardNumber,
+  deviceStatusKey,
   EnergyBars,
   EstimatedPill,
   MetricPair,
   VIETNAM_TIME_ZONE,
 } from '@/screens/dashboard-parts';
 import { EditDeviceButton, RenameDeviceForm } from './rename-device';
+import { deviceDisplayName } from './device-name';
 
 import { DeviceSimulate } from './device-simulate';
 
@@ -49,19 +51,19 @@ export function DeviceDetailScreen({ id }: { id: string }) {
 
   return (
     <Page
-      title={
-        preview?.type === 'other'
-          ? preview.name.replace(/1$/, '')
-          : (preview?.name ?? t('dashboardNew.device'))
-      }
-      eyebrow={preview?.room ?? undefined}
+      title={preview ? deviceDisplayName(preview.name, preview.type) : t('dashboardNew.device')}
+      eyebrow={preview?.type === 'other' ? undefined : (preview?.room ?? undefined)}
       action={<BackButton />}
-      floatingAction={preview ? <EditDeviceButton onPress={() => setEditing(true)} /> : undefined}
+      floatingAction={
+        preview && preview.type !== 'other' ? (
+          <EditDeviceButton onPress={() => setEditing(true)} />
+        ) : undefined
+      }
     >
       {editing && preview && (
         <RenameDeviceForm
           key={preview.name}
-          initialName={preview.name}
+          initialName={deviceDisplayName(preview.name, preview.type)}
           initialRoom={preview.room}
           onSave={(name, room) => save.mutate({ name, room })}
           onCancel={() => setEditing(false)}
@@ -73,8 +75,8 @@ export function DeviceDetailScreen({ id }: { id: string }) {
         <Surface variant="matcha" size="lg">
           <View className="flex-row items-center justify-between gap-4">
             <DeviceIllustration type={preview.type} size={72} />
-            <Pill tone={preview.on ? 'green' : 'neutral'}>
-              {t(preview.on ? 'dashboardNew.status.on' : 'dashboardNew.status.off')}
+            <Pill tone={preview.on || preview.has_recent_data ? 'green' : 'neutral'}>
+              {t(deviceStatusKey(preview))}
             </Pill>
           </View>
           <View className="gap-1">
@@ -87,14 +89,22 @@ export function DeviceDetailScreen({ id }: { id: string }) {
             <MetricPair label={t('dashboardNew.day')}>{kwh(preview.today_kwh)}</MetricPair>
             <MetricPair label={t('dashboardNew.month')}>{kwh(preview.month_kwh)}</MetricPair>
           </View>
-          <Text className="text-brand-ink text-sm">{t('dashboardNew.estimatedDevice')}</Text>
+          <Text className="text-brand-ink text-sm">
+            {t(
+              preview.data_origin === 'refit'
+                ? 'dashboardNew.refitDevice'
+                : 'dashboardNew.estimatedDevice',
+            )}
+          </Text>
         </Surface>
       )}
       <QueryContent query={detail}>
         {(data) => (
           <>
             <Surface>
-              <SectionTitle action={<EstimatedPill />}>{t('dashboardNew.thisMonth')}</SectionTitle>
+              <SectionTitle action={<EstimatedPill direct={data.data_origin === 'refit'} />}>
+                {t('dashboardNew.thisMonth')}
+              </SectionTitle>
               {data.days.length > 0 ? (
                 <EnergyBars
                   buckets={data.days.map((day) => day.kwh)}

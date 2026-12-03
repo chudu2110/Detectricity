@@ -231,7 +231,7 @@
       "devices": "Which appliances use the most electricity?",
       "save": "Where can I start saving electricity?"
     },
-    "note": "Individual appliance usage is estimated from your household meter.",
+
     "history": "Conversations",
     "new": "New conversation",
     "thinking": "Looking at your data…",
@@ -264,6 +264,7 @@
     "planAccepted": "Tracking started"
   },
   "energyNew": {
+    "csvBasis": "CSV data through {{date}}",
     "consumption": "Energy consumption",
     "available": "Tap the chart to inspect an interval.",
     "missingReading": "No reading",
@@ -279,9 +280,11 @@
   "dashboardNew": {
     "back": "Back",
     "estimated": "Estimated",
+    "measured": "Measured",
     "status": {
       "on": "Running",
-      "off": "Idle"
+      "receiving": "Receiving data",
+      "noData": "No recent reading"
     },
     "day": "Day",
     "week": "Week",
@@ -298,6 +301,7 @@
     "noRecentRuns": "No activity recorded yet.",
     "sinceTime": "Since {{time}}",
     "estimatedDevice": "Appliance readings are model estimates from whole-home consumption.",
+    "refitDevice": "Appliance readings come directly from REFIT CSV channels (demo data).",
     "searchDevices": "Search appliances or rooms",
     "clearSearch": "Clear search",
     "resetFilters": "Show all appliances",
@@ -306,6 +310,7 @@
     "noDeviceMatch": "No appliances found",
     "adjustDeviceFilters": "Try another search or filter.",
     "estimatedToday": "Today’s energy · estimated by appliance",
+    "measuredToday": "Today’s energy · measured in REFIT",
     "alerts": "Notifications",
     "allDevices": "View all",
     "askTitle": "Understand your home with AI",
@@ -324,6 +329,15 @@
     "recorded": "Recorded"
   },
   "dataSources": {
+    "csvDevices": "Devices from CSV",
+    "csvMissing": "CSV device not found",
+    "csvReadings": "{{count}} readings",
+    "csvLastReading": "Last reading: {{date}}",
+    "csvUsageBasis": "As of the latest recorded day: {{date}}",
+    "csvDayUsage": "Latest day: {{value}} kWh",
+    "csvWeekUsage": "Latest 7 days: {{value}} kWh",
+    "csvMonthUsage": "Month of latest reading: {{value}} kWh",
+    "csvDailyUsage": "Daily energy use",
     "groupDeviceCount": "{{count}} devices",
     "renameDevice": "Edit device",
     "saveName": "Save changes",

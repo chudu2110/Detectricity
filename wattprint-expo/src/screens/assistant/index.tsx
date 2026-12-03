@@ -296,7 +296,6 @@ export function AssistantScreen() {
                 );
               })}
             </GlassSurface>
-            <Text className="text-muted-foreground text-xs leading-5">{t('assistant.note')}</Text>
           </Animated.View>
         )}
         {messages.map((message) =>

@@ -9,6 +9,7 @@ import { Text } from '@/components/ui/text';
 import { EmptyState } from '@/components/states/empty-state';
 import { ApiError } from '@/lib/errors';
 import { billQuery, forecastQuery, seriesQuery } from '@/features/dashboard/queries';
+import { sourcesQuery } from '@/features/data-sources/queries';
 import { type EnergyPeriod, energyBuckets, periodWindow } from '@/features/dashboard/period';
 import { formatCurrency } from '@/lib/format';
 import { GoalSection } from './goal-section';
@@ -29,10 +30,26 @@ export function Energy() {
     ...seriesQuery(window.since, window.until, period === 'day' ? 24 : period === 'week' ? 7 : 31),
     subscribed,
   });
+  const sources = useQuery({ ...sourcesQuery(), subscribed });
   const bill = useQuery({ ...billQuery(), subscribed });
   const forecast = useQuery({ ...forecastQuery(), subscribed });
   const kwh = (value: number) => t('energy.kwh', { value: dashboardNumber(value, i18n.language) });
   const money = (value: number) => formatCurrency(value, i18n.language, 'VND');
+  const csvDays = new Map<string, number>();
+  for (const source of sources.data ?? []) {
+    if (source.kind !== 'csv') continue;
+    for (const day of source.days) csvDays.set(day.date, (csvDays.get(day.date) ?? 0) + day.kwh);
+  }
+  const latestCsvDate = [...csvDays.keys()].sort().at(-1);
+  const csvWindow = latestCsvDate
+    ? periodWindow(period, new Date(`${latestCsvDate}T12:00:00+07:00`))
+    : window;
+  const csvPoints = [...csvDays]
+    .map(([date, kwh]) => ({
+      ts: new Date(`${date}T12:00:00+07:00`).toISOString(),
+      energy_wh: kwh * 1000,
+    }))
+    .filter((point) => point.ts >= csvWindow.since && point.ts < csvWindow.until);
   const billDate = new Intl.DateTimeFormat(i18n.language, {
     day: 'numeric',
     month: 'short',
@@ -49,37 +66,52 @@ export function Energy() {
         }))}
         onChange={setPeriod}
       />
-      <QueryContent query={series} empty={(points) => !points.length}>
-        {(points) => (
-          <Surface variant="matcha" size="lg">
-            <Text className="text-brand-ink text-sm font-medium">{t('energyNew.consumption')}</Text>
-            <DisplayText className="text-brand-ink text-[43px] leading-[53px] tracking-[-1.5px] tabular-nums">
-              {kwh(points.reduce((sum, point) => sum + point.energy_wh, 0) / 1000)}
-            </DisplayText>
-            <EnergyBars
-              key={`${period}-${window.since}`}
-              buckets={energyBuckets(points, window.since, window.until, period)}
-              intervalLabel={(index) =>
-                period === 'day'
-                  ? `${String(index).padStart(2, '0')}:00–${String(index + 1).padStart(2, '0')}:00`
-                  : billDate.format(Date.parse(window.since) + index * 86_400_000)
-              }
-              labels={
-                period === 'day'
-                  ? ['00:00', '24:00']
-                  : [Date.parse(window.since), Date.parse(window.until) - 1].map((timestamp) =>
-                      new Date(timestamp).toLocaleString(i18n.language, {
-                        timeZone: VIETNAM_TIME_ZONE,
-                        day: 'numeric',
-                        month: 'short',
-                      }),
-                    )
-              }
-              summary={t('energyNew.consumption')}
-            />
-            <Text className="text-brand-ink text-sm">{t('energyNew.available')}</Text>
-          </Surface>
-        )}
+      <QueryContent query={series}>
+        {(meterPoints) => {
+          const usingCsv = meterPoints.length === 0 && csvPoints.length > 0;
+          const points = usingCsv ? csvPoints : meterPoints;
+          const chartWindow = usingCsv ? csvWindow : window;
+          return points.length === 0 ? (
+            <EmptyState className="flex-none" title={t('energy.noUsageTitle')} />
+          ) : (
+            <Surface variant="matcha" size="lg">
+              {usingCsv && (
+                <Text className="text-brand-ink text-sm">
+                  {t('energyNew.csvBasis', { date: latestCsvDate })}
+                </Text>
+              )}
+              <Text className="text-brand-ink text-sm font-medium">
+                {t('energyNew.consumption')}
+              </Text>
+              <DisplayText className="text-brand-ink text-[43px] leading-[53px] tracking-[-1.5px] tabular-nums">
+                {kwh(points.reduce((sum, point) => sum + point.energy_wh, 0) / 1000)}
+              </DisplayText>
+              <EnergyBars
+                key={`${period}-${chartWindow.since}`}
+                buckets={energyBuckets(points, chartWindow.since, chartWindow.until, period)}
+                intervalLabel={(index) =>
+                  period === 'day'
+                    ? `${String(index).padStart(2, '0')}:00–${String(index + 1).padStart(2, '0')}:00`
+                    : billDate.format(Date.parse(chartWindow.since) + index * 86_400_000)
+                }
+                labels={
+                  period === 'day'
+                    ? ['00:00', '24:00']
+                    : [Date.parse(chartWindow.since), Date.parse(chartWindow.until) - 1].map(
+                        (timestamp) =>
+                          new Date(timestamp).toLocaleString(i18n.language, {
+                            timeZone: VIETNAM_TIME_ZONE,
+                            day: 'numeric',
+                            month: 'short',
+                          }),
+                      )
+                }
+                summary={t('energyNew.consumption')}
+              />
+              <Text className="text-brand-ink text-sm">{t('energyNew.available')}</Text>
+            </Surface>
+          );
+        }}
       </QueryContent>
       <SectionTitle>{t('energyNew.bill')}</SectionTitle>
       <QueryContent query={bill}>

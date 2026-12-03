@@ -10,6 +10,7 @@ import {
   fetchWeather,
 } from '@/features/dashboard/api';
 import { NetworkError } from '@/lib/errors';
+import { fetchSources } from '@/features/data-sources/api';
 jest.mock('expo-router', () => ({
   useIsFocused: () => true,
   useRouter: () => ({ push: jest.fn(), navigate: jest.fn() }),
@@ -21,6 +22,7 @@ jest.mock('@/features/dashboard/api', () => ({
   fetchBill: jest.fn(),
   fetchWeather: jest.fn(),
 }));
+jest.mock('@/features/data-sources/api', () => ({ fetchSources: jest.fn() }));
 const clients: QueryClient[] = [];
 beforeEach(async () => {
   await i18n.changeLanguage('en');
@@ -36,6 +38,7 @@ beforeEach(async () => {
     province_code: null,
   });
   jest.mocked(fetchDevices).mockResolvedValue([]);
+  jest.mocked(fetchSources).mockResolvedValue([]);
   jest.mocked(fetchOverview).mockResolvedValue({
     live: { ts: '2026-11-21T08:00:00Z', watts: 421 },
     today: { kwh: 6.2, typical_kwh: null },

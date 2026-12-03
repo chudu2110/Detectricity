@@ -6,7 +6,8 @@ import { RefreshControl, View } from 'react-native';
 
 import { HouseIllustration } from '@/components/house-illustration';
 import { DisplayText } from '@/components/display-text';
-import { IllustratedIcon } from '@/components/illustrated-icon';
+import { DeviceIllustration, IllustratedIcon } from '@/components/illustrated-icon';
+import { TactilePressable } from '@/components/tactile-pressable';
 import { AppIcon } from '@/components/app-icon';
 import {
   ActionButton,
@@ -28,6 +29,8 @@ import {
   weatherQuery,
 } from '@/features/dashboard/queries';
 import { formatCurrency } from '@/lib/format';
+import { sourcesQuery } from '@/features/data-sources/queries';
+import { csvDeviceGroup, csvDeviceType, csvUsage } from '@/screens/devices/csv-device';
 import {
   dashboardNumber,
   DeviceList,
@@ -43,6 +46,7 @@ export function Home() {
   const overview = useQuery({ ...overviewQuery(), subscribed });
   const bill = useQuery({ ...billQuery(), subscribed });
   const devices = useQuery({ ...devicesQuery(), subscribed });
+  const sources = useQuery({ ...sourcesQuery(), subscribed });
   const weather = useQuery({
     ...weatherQuery(i18n.language.startsWith('vi') ? 'vi' : 'en'),
     subscribed,
@@ -51,7 +55,7 @@ export function Home() {
   const [heroVisible, setHeroVisible] = useState(true);
   const heroBottom = useRef(Infinity);
   const reduced = useSystemReducedMotion();
-  const queries = [overview, devices, weather, bill, home];
+  const queries = [overview, devices, sources, weather, bill, home];
   const kwh = (value: number) => t('energy.kwh', { value: dashboardNumber(value, i18n.language) });
   const watts = (value: number) =>
     t('devices.watts', { value: dashboardNumber(value, i18n.language) });
@@ -193,13 +197,62 @@ export function Home() {
         >
           {t('dashboardNew.topDevices')}
         </SectionTitle>
-        <Text className="text-muted-foreground text-sm">{t('dashboardNew.estimatedToday')}</Text>
-        <QueryContent query={devices} empty={(items) => items.length === 0}>
-          {(items) => (
-            <DeviceList
-              devices={[...items].sort((a, b) => b.today_kwh - a.today_kwh).slice(0, 3)}
-            />
-          )}
+        {devices.data && devices.data.length > 0 && (
+          <Text className="text-muted-foreground text-sm">
+            {t(
+              devices.data.some((device) => device.data_origin === 'refit')
+                ? 'dashboardNew.measuredToday'
+                : 'dashboardNew.estimatedToday',
+            )}
+          </Text>
+        )}
+        <QueryContent query={devices}>
+          {(items) =>
+            items.length > 0 ? (
+              <DeviceList
+                devices={[...items].sort((a, b) => b.today_kwh - a.today_kwh).slice(0, 3)}
+              />
+            ) : null
+          }
+        </QueryContent>
+        <QueryContent query={sources}>
+          {(items) => {
+            const csv = items.filter((source) => source.kind === 'csv');
+            const groups = [...new Set(csv.map((source) => csvDeviceGroup(source.name)))];
+            return groups.length > 0 ? (
+              <Surface size="sm" className="gap-3">
+                {groups.map((name) => {
+                  const children = csv.filter((source) => csvDeviceGroup(source.name) === name);
+                  return (
+                    <TactilePressable
+                      key={name}
+                      accessibilityRole="button"
+                      onPress={() =>
+                        router.push({
+                          pathname: '/(app)/(devices)/csv/groups/[name]',
+                          params: { name },
+                        })
+                      }
+                      className="border-border min-h-16 flex-row items-center gap-3 border-b pb-3"
+                    >
+                      <DeviceIllustration type={csvDeviceType(name)} size={48} />
+                      <View className="flex-1">
+                        <Text className="text-foreground font-semibold">{name}</Text>
+                        <Text className="text-muted-foreground text-sm">
+                          {t('dataSources.groupDeviceCount', { count: children.length })}
+                        </Text>
+                      </View>
+                      <Text className="text-primary-strong font-semibold">
+                        {t('energy.kwh', {
+                          value: children.reduce((sum, source) => sum + csvUsage(source).month, 0),
+                        })}
+                      </Text>
+                    </TactilePressable>
+                  );
+                })}
+              </Surface>
+            ) : null;
+          }}
         </QueryContent>
       </View>
 

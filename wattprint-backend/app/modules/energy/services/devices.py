@@ -36,8 +36,10 @@ class DeviceRow:
     typical_w: int | None
     tip: str | None
     on_w: float
+    data_origin: str = "estimated"
     watts: float = 0.0
     on: bool = False
+    has_recent_data: bool = False
     today_kwh: float = 0.0
     month_kwh: float = 0.0
     week_kwh: list[float] = field(default_factory=list)
@@ -74,7 +76,13 @@ async def _rows(session: AsyncSession, home_id: uuid.UUID) -> list[DeviceRow]:
     result = await session.execute(
         text(
             "SELECT d.id, d.name, d.room, d.device_type_code AS type, d.show_on_timeline, "
-            "s.series_id, t.typical_watts AS typical_w, t.tip_text AS tip "
+            "s.series_id, t.typical_watts AS typical_w, t.tip_text AS tip, "
+            "COALESCE((SELECT CASE WHEN r.model_name = 'refit-direct' "
+            "THEN 'refit' ELSE 'estimated' END "
+            "FROM public.tb_device_estimate e "
+            "LEFT JOIN public.tb_inference_run r ON r.run_id = e.run_id "
+            "WHERE e.series_id = s.series_id ORDER BY e.ts DESC LIMIT 1), "
+            "'estimated') AS data_origin "
             "FROM public.tb_device d "
             "JOIN public.tb_series s ON s.device_id = d.id AND s.kind = 'device' "
             "AND s.metric = 'power_w' "
@@ -118,6 +126,7 @@ async def _fill(session: AsyncSession, rows: list[DeviceRow], now: datetime) -> 
     ):
         daily[(r.series_id, r.bucket.astimezone(LOCAL).date())] = r.energy_wh / 1000
     for row in rows:
+        row.has_recent_data = row.series_id in latest
         row.watts = float(latest.get(row.series_id, 0.0))
         row.on = row.watts >= row.on_w
         row.today_kwh = daily.get((row.series_id, today), 0.0)

@@ -49,6 +49,11 @@ async def ensure_devices(
                 ),
                 {"h": home_id, "c": code, "name": _child_name(code)},
             )
+        if label == OTHER:
+            await session.execute(
+                text("UPDATE public.tb_device SET name = 'Other', room = NULL WHERE id = :id"),
+                {"id": device_id},
+            )
         out[label] = await session.scalar(
             text(
                 "INSERT INTO public.tb_series (home_id, kind, device_id, metric, unit) "
@@ -64,8 +69,9 @@ async def ensure_devices(
 
 def _child_name(code: str) -> str:
     names = {
-        "fridge_freezer": "Fridge-Freezer1",
-        "washing_machine": "Washing-Machine1",
-        "dishwasher": "Dishwasher1",
+        "fridge_freezer": "Fridge-Freezer 1",
+        "washing_machine": "Washing-Machine 1",
+        "dishwasher": "Dishwasher 1",
+        "other": "Other",
     }
-    return names.get(code, f"{code.replace('_', '-').title()}1")
+    return names.get(code, f"{code.replace('_', '-').title()} 1")

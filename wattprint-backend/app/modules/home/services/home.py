@@ -27,6 +27,7 @@ async def create_home(db: AsyncSession, user: User, body: HomeCreate) -> HomeRea
         name=body.name.strip(),
         province_code=body.province_code,
         billing_cycle_day=body.billing_cycle_day,
+        tariff_plan_code="vn_residential",
     )
     db.add(home)
     await db.flush()

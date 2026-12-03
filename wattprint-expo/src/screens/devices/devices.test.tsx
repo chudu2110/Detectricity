@@ -30,6 +30,7 @@ it('clears the search independently and restores all devices from an empty filte
       today_kwh: 0.4,
       month_kwh: 12,
       week_kwh: [],
+      data_origin: 'refit',
     },
   ]);
   const client = new QueryClient({
@@ -42,6 +43,7 @@ it('clears the search independently and restores all devices from an empty filte
   );
   try {
     expect(await screen.findByText('Fridge')).toBeOnTheScreen();
+    expect(screen.getByText(i18n.t('dashboardNew.measuredToday'))).toBeOnTheScreen();
     const input = screen.getByLabelText(i18n.t('dashboardNew.searchDevices'));
     await fireEvent.changeText(input, 'missing');
     await fireEvent.press(screen.getByRole('button', { name: i18n.t('dashboardNew.clearSearch') }));

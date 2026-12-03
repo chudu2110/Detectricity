@@ -57,7 +57,7 @@ export function RenameDeviceForm({
               placeholder={t('dataSources.roomPlaceholder')}
             />
           </Input>
-          {error && (
+          {Boolean(error) && (
             <Text className="text-destructive text-sm" accessibilityRole="alert" selectable>
               {error instanceof Error ? error.message : t('dataSources.error')}
             </Text>

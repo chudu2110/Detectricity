@@ -32,6 +32,8 @@ def _device(row: services.DeviceRow) -> dict:
         "type": row.type,
         "show_on_timeline": row.show_on_timeline,
         "on": row.on,
+        "has_recent_data": row.has_recent_data,
+        "data_origin": row.data_origin,
         "watts": row.watts,
         "today_kwh": row.today_kwh,
         "month_kwh": row.month_kwh,

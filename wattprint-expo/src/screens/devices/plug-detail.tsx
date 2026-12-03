@@ -12,6 +12,7 @@ import { plugsQuery, sourceKeys, sourcesQuery } from '@/features/data-sources/qu
 import { devicesQuery } from '@/features/dashboard/queries';
 import { BackButton } from '@/screens/dashboard-parts';
 import { EditDeviceButton, RenameDeviceForm } from './rename-device';
+import { deviceDisplayName } from './device-name';
 
 export function PlugDetailScreen({ id }: { id: string }) {
   const { t } = useTranslation();
@@ -45,7 +46,7 @@ export function PlugDetailScreen({ id }: { id: string }) {
         const plug = plugs.data?.find((item) => item.device_id === source.device_id);
         return (
           <Page
-            title={source.name}
+            title={deviceDisplayName(source.name)}
             eyebrow={source.room ?? undefined}
             action={<BackButton />}
             floatingAction={<EditDeviceButton onPress={() => setEditing(true)} />}
@@ -53,7 +54,7 @@ export function PlugDetailScreen({ id }: { id: string }) {
             {editing && (
               <RenameDeviceForm
                 key={source.name}
-                initialName={source.name}
+                initialName={deviceDisplayName(source.name)}
                 initialRoom={source.room}
                 onSave={(name, room) => save.mutate({ name, room })}
                 onCancel={() => setEditing(false)}

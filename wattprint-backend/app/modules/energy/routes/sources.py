@@ -151,7 +151,27 @@ async def list_sources(home_id: CurrentHome, db: DbSession) -> list[dict]:
         ),
         {"home": home_id},
     )
-    return [dict(row._mapping) for row in rows]
+    sources = [dict(row._mapping) for row in rows]
+    csv_ids = [source["id"] for source in sources if source["kind"] == "csv"]
+    days_by_source: dict[uuid.UUID, list[dict]] = defaultdict(list)
+    if csv_ids:
+        daily = await db.execute(
+            text("""
+                SELECT source_id, (recorded_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS day,
+                       sum(kwh) AS kwh
+                FROM public.tb_source_observation
+                WHERE source_id = ANY(:ids)
+                GROUP BY source_id, day ORDER BY day
+            """),
+            {"ids": csv_ids},
+        )
+        for row in daily:
+            days_by_source[row.source_id].append(
+                {"date": row.day.isoformat(), "kwh": float(row.kwh)}
+            )
+    for source in sources:
+        source["days"] = days_by_source[source["id"]]
+    return sources
 
 
 @router.get(
@@ -210,7 +230,7 @@ async def add_plug(body: PlugSelection, home_id: CurrentHome, db: DbSession) -> 
     )
     name = body.name.strip()
     if not name:
-        base = re.sub(r"\d+$", "", device.name).strip()
+        base = re.sub(r"\s*\d+$", "", device.name).strip()
         existing_names = (
             (
                 await db.execute(
@@ -229,9 +249,9 @@ async def add_plug(body: PlugSelection, home_id: CurrentHome, db: DbSession) -> 
         numbers = [
             int(match.group(1))
             for value in [device.name, *existing_names]
-            if (match := re.fullmatch(re.escape(base) + r"(\d+)", value, re.I))
+            if (match := re.fullmatch(re.escape(base) + r"\s*(\d+)", value, re.I))
         ]
-        name = f"{base}{max(numbers, default=0) + 1}"
+        name = f"{base} {max(numbers, default=0) + 1}"
     source_id = await db.scalar(
         text(
             """

@@ -92,7 +92,10 @@ async def test_devices_list_power_now_today_and_week(client, home):
     kettle, fridge = by_type["kettle"], by_type["fridge_freezer"]
     assert kettle["id"] == str(ids["kettle"][0])
     assert kettle["on"] is False and kettle["watts"] == 0.0  # the boil ended 10 minutes ago
+    assert kettle["has_recent_data"] is False
     assert fridge["on"] is True and fridge["watts"] == 80.0
+    assert fridge["has_recent_data"] is True
+    assert fridge["data_origin"] == "estimated"
     boil_kwh = 3 * KETTLE_W / 60 / 1000  # 3 minutes at 2 kW
     assert len(kettle["week_kwh"]) == 7
     assert kettle["week_kwh"][-1] + kettle["week_kwh"][-2] == pytest.approx(boil_kwh, rel=1e-3)

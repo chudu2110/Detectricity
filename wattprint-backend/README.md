@@ -56,6 +56,23 @@ The seed needs `dataset/CLEAN_House<n>.csv` (REFIT Cleaned), the model bundles i
 and `DEMO_PASSWORD` in `.env`. Each home gets its own model (`tb_nilm_model`). Plan and decisions:
 `docs/superpowers/plans/2026-11-17-nilm-pipeline-multi-home.md`.
 
+### Direct REFIT appliance demo (no NILM)
+
+For the House 2 demo, import the appliance columns from the cleaned REFIT CSV directly. This
+replays recorded data; it does not measure the current household.
+
+```bash
+docker compose stop nilm
+bash scripts/run_refit_direct_demo.sh 14
+docker compose --profile demo up -d --no-deps --build demo-replay
+docker compose --profile demo ps demo-replay
+```
+
+The helper runs its test and migration inside the API container, then imports the requested
+number of days in one-minute buckets. `demo-replay` replays the main meter and imports the
+matching appliance columns every five minutes. It has `restart: unless-stopped`, so Docker
+starts it again after a machine reboot. The phone still needs the API and Metro port forwards.
+
 ### Copilot (Wappi)
 
 `POST /api/v1/copilot/chat` streams an answer (SSE) from OpenAI directly when `OPENAI_API_KEY` is set,
